@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bobine de film vue de face : flasque sombre, ajours, moyeu ambré. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#E6E9E5"
+        android:pathData="M26,54a28,28 0,1 0,56 0a28,28 0,1 0,-56 0z" />
+    <path
+        android:fillColor="#1B1F1D"
+        android:pathData="M48,36a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z M48,72a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z M30,54a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z M66,54a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z" />
+    <path
+        android:fillColor="#DBA746"
+        android:pathData="M47,54a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    <path
+        android:fillColor="#1B1F1D"
+        android:pathData="M51.5,54a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0z" />
+</vector>

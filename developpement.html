@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Développement Film</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Réglages à gauche (procédé, film, conditions, étapes), résultat + minuteur collant à droite ; une colonne sur téléphone. */
+:root {
+  --bg: #eceeeb;
+  --surface: #f8f9f6;
+  --ink: #1b1f1d;
+  --muted: #59625d;
+  --line: #cbd2cd;
+  --accent: #8a5a12;
+  --accent-soft: #eadcc2;
+  --on-accent: #fffaf0;
+  --warn: #9b3b1f;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+  --accent-inv: #dba746; --on-accent-inv: #1a1406; /* accent lisible sur le panneau de résultat (couleurs inversées) */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111412; --surface: #1a1e1c; --ink: #e6e9e5; --muted: #9aa49e; --line: #2f3633;
+    --accent: #dba746; --accent-soft: #3a2f1b; --on-accent: #1a1406; --warn: #f08a63;
+    --accent-inv: #8a5a12; --on-accent-inv: #fffaf0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111412; --surface: #1a1e1c; --ink: #e6e9e5; --muted: #9aa49e; --line: #2f3633;
+  --accent: #dba746; --accent-soft: #3a2f1b; --on-accent: #1a1406; --warn: #f08a63;
+  --accent-inv: #8a5a12; --on-accent-inv: #fffaf0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); padding: 0 16px; margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px; }
+
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.reel {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--ink) 0 3px, color-mix(in srgb, var(--ink) 70%, var(--bg)) 3px 5px);
+  display: grid; place-items: center;
+}
+.reel::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+h1 { font: 700 clamp(1.6rem, 4vw, 2.2rem)/1.05 var(--font-display); margin: 0; letter-spacing: -0.01em; }
+header p { margin: 2px 0 0; color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 28px; align-items: start; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid > .result { position: static; order: -1; }
+}
+
+.controls { display: grid; gap: 18px; min-width: 0; }
+section.block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 14px; }
+h2 {
+  font: 600 0.74rem/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); margin: 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+h2 .derived { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--accent); font-size: 0.85rem; font-weight: 500; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+label.field { display: grid; gap: 5px; font-size: 0.86rem; color: var(--muted); align-content: start; }
+label.field.wide { grid-column: 1 / -1; }
+.input-unit { position: relative; display: flex; }
+input, select {
+  width: 100%; min-width: 0; font: 500 1rem var(--font-mono);
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px;
+}
+select { font-family: var(--font-body); }
+.input-unit input { padding-right: 48px; }
+.input-unit span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 0.85rem var(--font-mono); color: var(--muted); pointer-events: none; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: var(--warn); }
+
+.hint { font-size: 0.84rem; color: var(--muted); margin: 0; }
+.hint strong { color: var(--ink); font-weight: 600; }
+.hint.warn { color: var(--warn); }
+
+button { font: 500 0.9rem var(--font-body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.small { padding: 4px 9px; font-size: 0.82rem; }
+
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 9px; border: 1px solid var(--line); }
+.tabs button { flex: 1; border: 0; border-radius: 6px; padding: 8px 6px; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Étapes */
+.steps { display: grid; gap: 6px; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) 6.5em 2.2em; gap: 8px; align-items: center; }
+.step .name { font-size: 0.92rem; overflow-wrap: anywhere; }
+.step input { padding: 6px 8px; text-align: right; }
+.step.dev .name { font-weight: 600; }
+.step.dev input { color: var(--accent); }
+.step button { padding: 4px 0; }
+.step-add { display: grid; grid-template-columns: minmax(0, 1fr) 6.5em 2.2em; gap: 8px; }
+.step-add input { padding: 6px 8px; }
+
+/* Résultat */
+.result {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  background: var(--ink); color: var(--bg);
+  border-radius: 14px; padding: 22px; display: grid; gap: 18px;
+  --accent: var(--accent-inv); --on-accent: var(--on-accent-inv);
+}
+.result .eyebrow { font: 600 0.72rem/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.7; }
+.big { font: 500 clamp(2.6rem, 8vw, 3.6rem)/1 var(--font-mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.sub { font-size: 0.9rem; opacity: 0.8; margin-top: 6px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.facts div { display: grid; gap: 2px; min-width: 0; }
+.facts dt { font-size: 0.78rem; opacity: 0.68; }
+.facts dd { margin: 0; font: 500 1rem var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.result .hint { color: inherit; opacity: 0.75; }
+.result .hint.warn { color: var(--accent); opacity: 1; }
+
+.timer { border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); padding-top: 16px; display: grid; gap: 12px; }
+.now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.now b { font: 600 1.05rem var(--font-body); }
+.now span { font: 0.85rem var(--font-mono); opacity: 0.7; }
+.clock { font: 500 2.6rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.agit { min-height: 1.4em; font-weight: 600; color: var(--accent); }
+.bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 18%, transparent); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s linear; }
+.timer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.result button { color: var(--bg); border-color: color-mix(in srgb, var(--bg) 35%, transparent); }
+.result button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.result button:disabled { opacity: 0.4; cursor: not-allowed; }
+.sound { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; margin-left: auto; }
+.sound input { width: auto; }
+.timer.done .clock { color: var(--accent); }
+ol.plan { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.88rem; }
+ol.plan li { display: flex; justify-content: space-between; gap: 10px; opacity: 0.6; }
+ol.plan li.cur { opacity: 1; font-weight: 600; }
+ol.plan li.past { text-decoration: line-through; opacity: 0.4; }
+ol.plan li span:last-child { font-family: var(--font-mono); }
+
+/* Recettes */
+.recipes { display: grid; gap: 6px; }
+.recipe { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.recipe > button:first-child { text-align: left; overflow-wrap: anywhere; }
+
+details summary { cursor: pointer; font-weight: 600; }
+details p, details li { color: var(--muted); font-size: 0.9rem; max-width: 65ch; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="reel" aria-hidden="true"></div>
+    <div>
+      <h1>Développement Film</h1>
+      <p>Temps de développement noir et blanc et couleur, avec minuteur d'agitation.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="controls">
+      <section class="block" aria-labelledby="h-proc">
+        <h2 id="h-proc">Procédé</h2>
+        <div class="tabs" role="tablist" id="procTabs">
+          <button role="tab" data-proc="bw" aria-selected="true">Noir et blanc</button>
+          <button role="tab" data-proc="c41" aria-selected="false">Couleur C-41</button>
+          <button role="tab" data-proc="e6" aria-selected="false">Diapo E-6</button>
+        </div>
+        <p class="hint" id="procNote"></p>
+      </section>
+
+      <!-- Noir et blanc -->
+      <section class="block" id="bwBlock" aria-labelledby="h-film">
+        <h2 id="h-film">Film et révélateur <span class="derived" id="baseShow"></span></h2>
+        <div class="fields">
+          <label class="field wide">Film
+            <select id="film"></select>
+          </label>
+          <label class="field wide">Révélateur et dilution
+            <select id="dev"></select>
+          </label>
+          <label class="field" id="customDevField" hidden>Nom du révélateur
+            <input id="customDev" autocomplete="off" placeholder="ex. Rodinal 1+50" style="font-family:var(--font-body)">
+          </label>
+          <label class="field">Temps de référence
+            <span class="input-unit"><input id="baseTime" inputmode="decimal" autocomplete="off"><span>min</span></span>
+          </label>
+          <label class="field">À la température
+            <span class="input-unit"><input id="baseTemp" inputmode="decimal" autocomplete="off" value="20"><span>°C</span></span>
+          </label>
+          <label class="field">ISO nominal du film
+            <span class="input-unit"><input id="boxIso" inputmode="decimal" autocomplete="off"><span>ISO</span></span>
+          </label>
+        </div>
+        <p class="hint" id="dataNote"></p>
+      </section>
+
+      <!-- Couleur -->
+      <section class="block" id="colorBlock" aria-labelledby="h-kit" hidden>
+        <h2 id="h-kit">Chimie <span class="derived" id="kitShow"></span></h2>
+        <div class="fields">
+          <label class="field wide">Kit
+            <select id="kit"></select>
+          </label>
+          <label class="field">Temps de référence
+            <span class="input-unit"><input id="cBaseTime" inputmode="decimal" autocomplete="off"><span>min</span></span>
+          </label>
+          <label class="field">À la température
+            <span class="input-unit"><input id="cBaseTemp" inputmode="decimal" autocomplete="off"><span>°C</span></span>
+          </label>
+          <label class="field">Films déjà développés
+            <span class="input-unit"><input id="used" inputmode="numeric" autocomplete="off" value="0"><span>films</span></span>
+          </label>
+          <label class="field">Allongement par film
+            <span class="input-unit"><input id="usePct" inputmode="decimal" autocomplete="off"><span>%</span></span>
+          </label>
+          <label class="field">Films sans allongement
+            <span class="input-unit"><input id="freeRolls" inputmode="numeric" autocomplete="off"><span>films</span></span>
+          </label>
+        </div>
+        <p class="hint" id="kitNote"></p>
+      </section>
+
+      <section class="block" aria-labelledby="h-cond">
+        <h2 id="h-cond">Conditions</h2>
+        <div class="fields">
+          <label class="field">Température du bain
+            <span class="input-unit"><input id="temp" inputmode="decimal" autocomplete="off" value="20"><span>°C</span></span>
+          </label>
+          <label class="field" id="eiField">Exposé à
+            <span class="input-unit"><input id="ei" inputmode="decimal" autocomplete="off" list="isos"><span>ISO</span></span>
+          </label>
+          <label class="field" id="pushField" hidden>Poussage
+            <select id="push"></select>
+          </label>
+          <label class="field">Volume de la cuve
+            <span class="input-unit"><input id="volume" inputmode="numeric" autocomplete="off" value="500" list="volumes"><span>ml</span></span>
+          </label>
+        </div>
+        <div class="chips" id="tempChips" aria-label="Températures courantes"></div>
+        <p class="hint" id="condNote"></p>
+        <label class="field" id="pushRuleField">Poussage noir et blanc : allonger de
+          <span class="input-unit" style="max-width:12em"><input id="pushPct" inputmode="decimal" autocomplete="off" value="25"><span>%/IL</span></span>
+        </label>
+      </section>
+
+      <section class="block" aria-labelledby="h-steps">
+        <h2 id="h-steps">Étapes du minuteur</h2>
+        <div class="fields">
+          <label class="field wide">Agitation
+            <select id="agitation">
+              <option value="ilford">Ilford : 10 s au début, puis 4 retournements par minute</option>
+              <option value="kodak">Kodak : 30 s au début, puis 5 s toutes les 30 s</option>
+              <option value="c41">Couleur : 10 s au début, puis 2 retournements toutes les 30 s</option>
+              <option value="stand">Semi-stand : 30 s au début, puis 10 s à mi-temps</option>
+              <option value="none">Rotation continue ou aucun signal</option>
+            </select>
+          </label>
+        </div>
+        <div class="steps" id="steps"></div>
+        <div class="step-add">
+          <input id="newStepName" placeholder="Nouvelle étape" autocomplete="off" style="font-family:var(--font-body)">
+          <input id="newStepTime" placeholder="m:ss" inputmode="decimal" autocomplete="off">
+          <button id="addStep" aria-label="Ajouter l'étape">+</button>
+        </div>
+        <p class="hint">Les durées s'écrivent en minutes (<code>5</code>, <code>6,5</code>) ou en <code>m:ss</code> (<code>6:30</code>). Le temps de vidange est compris dans chaque étape : commencez à verser à 0.</p>
+        <div><button class="small" id="resetSteps">Étapes par défaut</button></div>
+      </section>
+
+      <section class="block" id="mixBlock" aria-labelledby="h-mix">
+        <h2 id="h-mix">Dilution pour la cuve <span class="derived" id="dilShow"></span></h2>
+        <div class="fields">
+          <label class="field">Dilution 1+
+            <span class="input-unit"><input id="dil" inputmode="decimal" autocomplete="off" placeholder="0"><span>eau</span></span>
+          </label>
+        </div>
+        <p class="hint" id="mixOut"></p>
+      </section>
+
+      <section class="block" aria-labelledby="h-rec">
+        <h2 id="h-rec">Mes recettes</h2>
+        <div class="recipes" id="recipes"></div>
+        <div><button id="saveRecipe">Enregistrer le réglage actuel</button></div>
+        <p class="hint">Une recette garde le procédé, le film, le révélateur, les temps, la température, la sensibilité et les étapes.</p>
+      </section>
+
+      <section class="block">
+        <details>
+          <summary>Comment le calcul est fait</summary>
+          <ul>
+            <li><strong>Température (noir et blanc)</strong> : <code>t = t<sub>réf</sub> × e<sup>−0,081 × (T − T<sub>réf</sub>)</sup></code>, soit environ −8 % par degré au-dessus de la référence. C'est l'allure des abaques Ilford et Kodak ; restez entre 18 et 24 °C.</li>
+            <li><strong>Température (C-41)</strong> : <code>t = t<sub>réf</sub> × e<sup>−0,1 × (T − T<sub>réf</sub>)</sup></code>. Au-dessous de 30 °C, l'équilibre des couleurs devient incertain : suivez de préférence la notice du kit.</li>
+            <li><strong>Poussage noir et blanc</strong> : écart en IL <code>= log₂(ISO exposé ÷ ISO nominal)</code>, puis <code>t × (1 + p)<sup>IL</sup></code> avec <code>p</code> = 25 % par défaut (environ +25 % pour 1 IL, +55 % pour 2 IL). Les fiches des fabricants donnent souvent un temps précis : utilisez-le si vous l'avez.</li>
+            <li><strong>Poussage couleur</strong> : C-41 ×1,3 (+1), ×1,7 (+2), ×0,85 (−1) sur le révélateur ; E-6 ×1,33 (+1), ×1,83 (+2), ×0,67 (−1) sur le premier révélateur (tableau Kodak : 6 → 8, 11 ou 4 min).</li>
+            <li><strong>Usure du bain couleur</strong> : <code>t × (1 + pourcentage × films au-delà du seuil)</code>.</li>
+            <li><strong>Dilution 1+X</strong> : concentré = volume ÷ (1 + X), le reste en eau.</li>
+          </ul>
+          <p>Les temps proposés viennent des fiches techniques des fabricants et de tableaux communément utilisés (petite cuve, 20 °C). Ce sont des points de départ : vérifiez la fiche de votre film et ajustez selon vos négatifs, puis enregistrez vos propres temps comme recette.</p>
+        </details>
+      </section>
+    </div>
+
+    <aside class="result" aria-live="polite">
+      <div>
+        <div class="eyebrow" id="resLabel">Révélateur</div>
+        <div class="big" id="tFinal">—</div>
+        <div class="sub" id="tSub"></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Temps de référence</dt><dd id="fBase">—</dd></div>
+        <div><dt>Correction température</dt><dd id="fTemp">—</dd></div>
+        <div><dt id="fPushLabel">Poussage</dt><dd id="fPush">—</dd></div>
+        <div><dt>Durée totale</dt><dd id="fTotal">—</dd></div>
+      </dl>
+      <p class="hint" id="resWarn"></p>
+
+      <div class="timer" id="timer">
+        <div class="now"><b id="stepName">Prêt</b><span id="stepCount"></span></div>
+        <div class="clock" id="clock">00:00</div>
+        <div class="agit" id="agitMsg"></div>
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="timer-actions">
+          <button class="primary" id="btnStart">Démarrer</button>
+          <button id="btnNext">Étape suivante</button>
+          <button id="btnReset">Remettre à zéro</button>
+          <label class="sound"><input type="checkbox" id="sound" checked> Son</label>
+        </div>
+        <ol class="plan" id="plan"></ol>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<datalist id="isos">
+  <option value="25"></option><option value="50"></option><option value="100"></option><option value="125"></option>
+  <option value="200"></option><option value="400"></option><option value="800"></option><option value="1600"></option>
+  <option value="3200"></option><option value="6400"></option>
+</datalist>
+<datalist id="volumes">
+  <option value="250"></option><option value="290"></option><option value="300"></option><option value="500"></option>
+  <option value="600"></option><option value="1000"></option>
+</datalist>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Données ----------
+  // Temps en minutes, petite cuve, 20 °C, à l'ISO nominal. Valeurs indicatives (fiches fabricants, tableaux usuels).
+  const FILMS = [
+    { id: "hp5", name: "Ilford HP5 Plus", iso: 400, devs: [
+      ["ID-11 / D-76 pur", 7.5, 0], ["ID-11 / D-76 1+1", 13, 1], ["Ilford DD-X 1+4", 9, 4],
+      ["Ilfosol 3 1+9", 6.5, 9], ["Kodak HC-110 dil. B (1+31)", 5, 31], ["Rodinal 1+25", 6, 25],
+      ["Rodinal 1+50", 11, 50], ["Kodak Xtol pur", 7.5, 0]] },
+    { id: "fp4", name: "Ilford FP4 Plus", iso: 125, devs: [
+      ["ID-11 / D-76 pur", 8.5, 0], ["ID-11 / D-76 1+1", 11, 1], ["Ilford DD-X 1+4", 10, 4],
+      ["Ilfosol 3 1+9", 4.5, 9], ["Rodinal 1+25", 9, 25]] },
+    { id: "d100", name: "Ilford Delta 100", iso: 100, devs: [
+      ["ID-11 / D-76 pur", 8.5, 0], ["ID-11 / D-76 1+1", 11, 1], ["Ilford DD-X 1+4", 12, 4], ["Ilfosol 3 1+9", 6, 9]] },
+    { id: "d400", name: "Ilford Delta 400", iso: 400, devs: [
+      ["ID-11 / D-76 pur", 9.5, 0], ["ID-11 / D-76 1+1", 14, 1], ["Ilford DD-X 1+4", 8, 4], ["Ilfosol 3 1+9", 6.5, 9]] },
+    { id: "d3200", name: "Ilford Delta 3200 (à 3200)", iso: 3200, devs: [
+      ["ID-11 / D-76 pur", 9.5, 0], ["Ilford DD-X 1+4", 10.5, 4]] },
+    { id: "panf", name: "Ilford Pan F Plus", iso: 50, devs: [
+      ["ID-11 / D-76 pur", 6.5, 0], ["Ilford DD-X 1+4", 7, 4], ["Ilfosol 3 1+9", 4.5, 9]] },
+    { id: "k400", name: "Kentmere Pan 400", iso: 400, devs: [
+      ["ID-11 / D-76 pur", 10, 0], ["Ilford DD-X 1+4", 9, 4], ["Ilfosol 3 1+9", 7, 9]] },
+    { id: "k100", name: "Kentmere Pan 100", iso: 100, devs: [
+      ["ID-11 / D-76 pur", 9.5, 0], ["Ilford DD-X 1+4", 9, 4], ["Ilfosol 3 1+9", 6, 9]] },
+    { id: "trix", name: "Kodak Tri-X 400", iso: 400, devs: [
+      ["Kodak D-76 / ID-11 pur", 6.75, 0], ["Kodak D-76 / ID-11 1+1", 9.75, 1], ["Kodak HC-110 dil. B (1+31)", 3.75, 31],
+      ["Kodak T-Max Dev 1+4", 6, 4], ["Kodak Xtol pur", 7, 0], ["Rodinal 1+25", 7, 25], ["Rodinal 1+50", 13, 50]] },
+    { id: "tmx", name: "Kodak T-Max 100", iso: 100, devs: [
+      ["Kodak D-76 / ID-11 pur", 9, 0], ["Kodak D-76 / ID-11 1+1", 12, 1], ["Kodak T-Max Dev 1+4", 7, 4], ["Kodak HC-110 dil. B (1+31)", 7, 31]] },
+    { id: "tmy", name: "Kodak T-Max 400", iso: 400, devs: [
+      ["Kodak D-76 / ID-11 pur", 8, 0], ["Kodak D-76 / ID-11 1+1", 12.5, 1], ["Kodak T-Max Dev 1+4", 6, 4], ["Kodak HC-110 dil. B (1+31)", 6, 31]] },
+    { id: "foma100", name: "Fomapan 100 Classic", iso: 100, devs: [
+      ["ID-11 / D-76 pur", 7, 0], ["ID-11 / D-76 1+1", 9, 1], ["Rodinal 1+25", 6, 25], ["Rodinal 1+50", 9, 50]] },
+    { id: "foma400", name: "Fomapan 400 Action", iso: 400, devs: [
+      ["ID-11 / D-76 pur", 7, 0], ["ID-11 / D-76 1+1", 10, 1], ["Rodinal 1+25", 7, 25], ["Rodinal 1+50", 12, 50]] },
+    { id: "custom", name: "Autre film (temps saisi)", iso: 400, devs: [] }
+  ];
+
+  const KITS = {
+    c41: [
+      { id: "std", name: "C-41 standard (Kodak Flexicolor, Tetenal, Bellini…)", time: 3.25, temp: 37.8, pct: 0, free: 0 },
+      { id: "cs41", name: "Kit 2 bains type Cinestill Cs41", time: 3.5, temp: 39, pct: 2, free: 8 },
+      { id: "c41custom", name: "Autre kit (temps saisi)", time: 3.25, temp: 38, pct: 0, free: 0 }
+    ],
+    e6: [
+      { id: "e6std", name: "E-6, premier révélateur (Kodak, Tetenal 3 bains…)", time: 6, temp: 38, pct: 0, free: 0 },
+      { id: "e6custom", name: "Autre kit (temps saisi)", time: 6.25, temp: 38, pct: 0, free: 0 }
+    ]
+  };
+
+  const PUSH = {
+    c41: [["-1", "−1 IL (tirage)", 0.85], ["0", "Aucun", 1], ["1", "+1 IL", 1.3], ["2", "+2 IL", 1.7]],
+    e6: [["-1", "−1 IL (tirage)", 0.67], ["0", "Aucun", 1], ["1", "+1 IL", 1.33], ["2", "+2 IL", 1.83], ["3", "+3 IL", 2.5]]
+  };
+
+  // Étapes par défaut (durées en secondes). "dev" = durée calculée.
+  const DEFAULT_STEPS = {
+    bw: [["Révélateur", "dev"], ["Bain d'arrêt", 60], ["Fixateur", 300], ["Lavage", 600], ["Agent mouillant", 60]],
+    c41: [["Préchauffage de la cuve", 300], ["Révélateur", "dev"], ["Blanchiment-fixage", 390], ["Lavage", 180], ["Stabilisateur", 60]],
+    e6: [["Préchauffage de la cuve", 300], ["Premier révélateur", "dev"], ["Lavage", 150], ["Révélateur couleur", 360], ["Blanchiment-fixage", 360], ["Lavage", 240], ["Stabilisateur", 60]]
+  };
+  const DEFAULT_AGIT = { bw: "ilford", c41: "c41", e6: "c41" };
+  const TEMP_CHIPS = { bw: [18, 20, 21, 22, 24], c41: [30, 35, 37.8, 39], e6: [38] };
+  const PROC_NOTES = {
+    bw: "Révélateur, arrêt, fixateur, lavage. Température de référence : 20 °C.",
+    c41: "Négatif couleur (et noir et blanc chromogène comme Ilford XP2 ou Kodak BW400CN). Le révélateur doit rester à ±0,3 °C.",
+    e6: "Diapositive couleur. Le poussage se fait sur le premier révélateur ; la température est critique (38 °C ± 0,3)."
+  };
+
+  // ---------- Utilitaires ----------
+  const $ = (id) => document.getElementById(id);
+  const num = (s) => { const v = parseFloat(String(s).replace(",", ".").trim()); return Number.isFinite(v) ? v : NaN; };
+  // Durée en minutes : « 6,5 » ou « 6:30 ».
+  function parseMin(s) {
+    s = String(s).trim();
+    if (s.includes(":")) {
+      const [m, sec] = s.split(":");
+      const mm = num(m || "0"), ss = num(sec || "0");
+      return Number.isFinite(mm) && Number.isFinite(ss) && ss < 60 ? mm + ss / 60 : NaN;
+    }
+    return num(s);
+  }
+  function fmt(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = (n) => String(n).padStart(2, "0");
+    return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+  }
+  const fmtMin = (min) => fmt(min * 60);
+  const fr = (v, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  const pct = (f) => (f >= 1 ? "+" : "−") + fr(Math.abs(f - 1) * 100, 0) + " %";
+  function setInvalid(el, bad) { el.setAttribute("aria-invalid", bad ? "true" : "false"); }
+
+  // ---------- État ----------
+  const STORE = "developpement-film-v1";
+  const state = {
+    proc: "bw", film: "hp5", dev: 0, customDev: "", baseTime: "", baseTemp: "20", boxIso: "",
+    ei: "", temp: "20", volume: "500", pushPct: "25", dil: "",
+    kit: { c41: "std", e6: "e6std" }, cBaseTime: "", cBaseTemp: "", used: "0", usePct: "", freeRolls: "",
+    push: { c41: "0", e6: "0" }, tempByProc: { bw: "20", c41: "37.8", e6: "38" },
+    steps: null, agitation: null, sound: true, recipes: []
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved && typeof saved === "object") Object.assign(state, saved);
+  } catch (e) { /* stockage indisponible */ }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* ignoré */ } }
+
+  const film = () => FILMS.find((f) => f.id === state.film) || FILMS[0];
+  const kit = () => KITS[state.proc].find((k) => k.id === state.kit[state.proc]) || KITS[state.proc][0];
+  function stepsFor(proc) {
+    if (!state.steps || !state.steps[proc]) {
+      state.steps = state.steps || {};
+      state.steps[proc] = DEFAULT_STEPS[proc].map(([n, d]) => ({ name: n, dur: d }));
+    }
+    return state.steps[proc];
+  }
+  function agitFor(proc) {
+    state.agitation = state.agitation || {};
+    return state.agitation[proc] || DEFAULT_AGIT[proc];
+  }
+
+  // ---------- Remplissage des listes ----------
+  const filmSel = $("film"), devSel = $("dev"), kitSel = $("kit"), pushSel = $("push");
+  FILMS.forEach((f) => filmSel.add(new Option(f.name + (f.devs.length ? ` — ISO ${f.iso}` : ""), f.id)));
+
+  function fillDevs() {
+    devSel.innerHTML = "";
+    film().devs.forEach(([n, t], i) => devSel.add(new Option(`${n} — ${fr(t, 2)} min`, i)));
+    devSel.add(new Option("Autre révélateur (temps saisi)", "other"));
+  }
+  function fillKits() {
+    kitSel.innerHTML = "";
+    KITS[state.proc].forEach((k) => kitSel.add(new Option(k.name, k.id)));
+    pushSel.innerHTML = "";
+    PUSH[state.proc].forEach(([v, n]) => pushSel.add(new Option(n, v)));
+  }
+
+  // Applique les valeurs de référence du film/révélateur choisi dans les champs.
+  function loadBwPreset() {
+    const f = film();
+    const d = f.devs[state.dev];
+    if (d) { state.baseTime = String(d[1]).replace(".", ","); state.baseTemp = "20"; state.dil = String(d[2]); }
+    if (f.devs.length) { state.boxIso = String(f.iso); state.ei = String(f.iso); }
+  }
+  function loadKitPreset() {
+    const k = kit();
+    state.cBaseTime = String(k.time).replace(".", ",");
+    state.cBaseTemp = String(k.temp).replace(".", ",");
+    state.usePct = String(k.pct);
+    state.freeRolls = String(k.free);
+    state.cFor = state.proc;
+  }
+  // Les champs couleur sont communs à C-41 et E-6 : on recharge le kit en changeant de procédé.
+  function ensureKitPreset() { if (state.proc !== "bw" && (state.cFor !== state.proc || !state.cBaseTime)) loadKitPreset(); }
+
+  // ---------- Rendu des champs depuis l'état ----------
+  function syncInputs() {
+    document.querySelectorAll("#procTabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.proc === state.proc)));
+    const bw = state.proc === "bw";
+    $("bwBlock").hidden = !bw;
+    $("colorBlock").hidden = bw;
+    $("eiField").hidden = !bw;
+    $("pushRuleField").hidden = !bw;
+    $("pushField").hidden = bw;
+    $("mixBlock").hidden = !bw;
+    $("procNote").textContent = PROC_NOTES[state.proc];
+
+    if (bw) {
+      filmSel.value = state.film;
+      fillDevs();
+      devSel.value = film().devs[state.dev] ? String(state.dev) : "other";
+      $("customDevField").hidden = devSel.value !== "other";
+      $("customDev").value = state.customDev;
+      $("baseTime").value = state.baseTime;
+      $("baseTemp").value = state.baseTemp;
+      $("boxIso").value = state.boxIso;
+      $("ei").value = state.ei;
+      $("pushPct").value = state.pushPct;
+    } else {
+      fillKits();
+      kitSel.value = kit().id;
+      pushSel.value = state.push[state.proc];
+      $("cBaseTime").value = state.cBaseTime;
+      $("cBaseTemp").value = state.cBaseTemp;
+      $("used").value = state.used;
+      $("usePct").value = state.usePct;
+      $("freeRolls").value = state.freeRolls;
+    }
+    $("temp").value = state.tempByProc[state.proc];
+    $("volume").value = state.volume;
+    $("dil").value = state.dil;
+    $("agitation").value = agitFor(state.proc);
+    $("sound").checked = state.sound;
+
+    const chips = $("tempChips");
+    chips.innerHTML = "";
+    TEMP_CHIPS[state.proc].forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "small";
+      b.textContent = fr(t) + " °C";
+      b.dataset.t = String(t);
+      chips.appendChild(b);
+    });
+    renderSteps();
+  }
+
+  // ---------- Calcul ----------
+  let devSeconds = NaN;
+  function compute() {
+    const bw = state.proc === "bw";
+    const temp = num(state.tempByProc[state.proc]);
+    setInvalid($("temp"), !Number.isFinite(temp));
+    const warns = [];
+    let base, baseT, k, pushF = 1, pushTxt = "—", label;
+
+    if (bw) {
+      base = parseMin(state.baseTime); baseT = num(state.baseTemp); k = 0.081;
+      setInvalid($("baseTime"), !(base > 0)); setInvalid($("baseTemp"), !Number.isFinite(baseT));
+      const box = num(state.boxIso), ei = num(state.ei), p = num(state.pushPct);
+      setInvalid($("boxIso"), !(box > 0)); setInvalid($("ei"), !(ei > 0)); setInvalid($("pushPct"), !(p >= 0));
+      if (box > 0 && ei > 0 && p >= 0) {
+        const stops = Math.log2(ei / box);
+        pushF = Math.pow(1 + p / 100, stops);
+        pushTxt = Math.abs(stops) < 0.05 ? "aucun" : `${stops > 0 ? "+" : "−"}${fr(Math.abs(stops), 1)} IL · ${pct(pushF)}`;
+        if (stops > 3.05) warns.push("Poussage de plus de 3 IL : grain et contraste élevés, résultat très incertain.");
+        if (stops < -2.05) warns.push("Retenue de plus de 2 IL : les négatifs risquent d'être très doux.");
+      }
+      if (Number.isFinite(temp) && (temp < 18 || temp > 24)) warns.push("Hors de 18–24 °C : la correction devient approximative (voile au-dessus de 24 °C, révélation irrégulière en dessous de 18 °C).");
+      if (Number.isFinite(base) && base * pushF * Math.exp(-k * (temp - baseT)) < 5) warns.push("Moins de 5 minutes : risque de révélation irrégulière. Diluez davantage ou baissez la température si possible.");
+      const f = film();
+      const d = f.devs[state.dev];
+      label = d ? `${f.name} · ${d[0]}` : (state.customDev || "Révélateur");
+      $("baseShow").textContent = Number.isFinite(base) ? `${fmtMin(base)} à ${fr(baseT)} °C` : "";
+      $("dataNote").textContent = d
+        ? "Temps indicatif d'après les fiches techniques, pour petite cuve et agitation standard. Vous pouvez le modifier."
+        : "Saisissez le temps de votre fiche technique ou de vos essais, à la température indiquée.";
+      $("fPushLabel").textContent = "Poussage";
+    } else {
+      base = parseMin(state.cBaseTime); baseT = num(state.cBaseTemp); k = 0.1;
+      setInvalid($("cBaseTime"), !(base > 0)); setInvalid($("cBaseTemp"), !Number.isFinite(baseT));
+      const row = PUSH[state.proc].find((r) => r[0] === state.push[state.proc]) || PUSH[state.proc][1];
+      pushF = row[2];
+      pushTxt = row[0] === "0" ? "aucun" : `${row[1]} · ${pct(pushF)}`;
+      const used = num(state.used), up = num(state.usePct), free = num(state.freeRolls);
+      setInvalid($("used"), !(used >= 0)); setInvalid($("usePct"), !(up >= 0)); setInvalid($("freeRolls"), !(free >= 0));
+      if (used >= 0 && up >= 0 && free >= 0) {
+        const extra = Math.max(0, used - free) * up / 100;
+        if (extra > 0) { pushF *= 1 + extra; pushTxt += ` · usure ${pct(1 + extra)}`; }
+      }
+      $("fPushLabel").textContent = "Poussage et usure";
+      label = state.proc === "e6" ? "Premier révélateur E-6" : "Révélateur C-41";
+      $("kitShow").textContent = Number.isFinite(base) ? `${fmtMin(base)} à ${fr(baseT)} °C` : "";
+      $("kitNote").textContent = state.proc === "e6"
+        ? "Les autres bains E-6 gardent leur durée ; seul le premier révélateur change avec le poussage."
+        : "Suivez la notice de votre kit pour l'usure ; laissez 0 % si elle donne un nombre maximal de films sans allongement.";
+      if (state.proc === "e6" && Number.isFinite(temp) && Math.abs(temp - baseT) > 0.5) warns.push("En E-6, travaillez à la température de référence : la correction en température dérègle les couleurs.");
+      if (state.proc === "c41" && Number.isFinite(temp) && temp < 30) warns.push("Au-dessous de 30 °C, le temps est une estimation et les couleurs peuvent dériver.");
+      if (Number.isFinite(temp) && temp > baseT + 1.5) warns.push("Au-dessus de la température de référence : vérifiez la notice du kit.");
+    }
+
+    const tempF = Math.exp(-k * (temp - baseT));
+    const ok = base > 0 && Number.isFinite(baseT) && Number.isFinite(temp);
+    const minutes = ok ? base * tempF * pushF : NaN;
+    devSeconds = ok ? Math.round(minutes * 60) : NaN;
+
+    $("resLabel").textContent = "Révélateur";
+    $("tFinal").textContent = ok ? fmt(devSeconds) : "—";
+    $("tSub").textContent = ok ? `${label} · ${fr(temp)} °C` : "Renseignez le temps et la température de référence.";
+    $("fBase").textContent = ok ? `${fmtMin(base)} à ${fr(baseT)} °C` : "—";
+    $("fTemp").textContent = ok ? (Math.abs(tempF - 1) < 0.005 ? "aucune" : pct(tempF)) : "—";
+    $("fPush").textContent = ok ? pushTxt : "—";
+    $("resWarn").textContent = warns.join(" ");
+    $("resWarn").className = warns.length ? "hint warn" : "hint";
+
+    // Dilution
+    const vol = num(state.volume), dil = num(state.dil);
+    setInvalid($("volume"), !(vol > 0));
+    setInvalid($("dil"), state.dil !== "" && !(dil >= 0));
+    if (vol > 0 && dil >= 0 && state.dil !== "") {
+      const conc = vol / (1 + dil);
+      $("dilShow").textContent = `1+${fr(dil)}`;
+      $("mixOut").innerHTML = dil === 0
+        ? `Révélateur pur : <strong>${fr(vol, 0)} ml</strong> de solution.`
+        : `<strong>${fr(conc, 1)} ml</strong> de concentré + <strong>${fr(vol - conc, 1)} ml</strong> d'eau pour ${fr(vol, 0)} ml.` +
+          (conc < 10 && state.proc === "bw" ? " Moins de 10 ml de concentré : vérifiez le minimum par film du fabricant (Rodinal, HC-110)." : "");
+    } else {
+      $("dilShow").textContent = "";
+      $("mixOut").textContent = "Indiquez la dilution (0 pour une solution pure) et le volume de la cuve.";
+    }
+
+    renderPlan();
+    save();
+  }
+
+  // ---------- Étapes ----------
+  function stepSeconds(s) { return s.dur === "dev" ? devSeconds : s.dur; }
+  function renderSteps() {
+    const box = $("steps");
+    box.innerHTML = "";
+    stepsFor(state.proc).forEach((s, i) => {
+      const row = document.createElement("div");
+      row.className = "step" + (s.dur === "dev" ? " dev" : "");
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = s.name + (s.dur === "dev" ? " (calculé)" : "");
+      const inp = document.createElement("input");
+      inp.inputMode = "decimal";
+      inp.autocomplete = "off";
+      inp.setAttribute("aria-label", "Durée : " + s.name);
+      if (s.dur === "dev") { inp.disabled = true; inp.dataset.dev = "1"; } else { inp.value = fmt(s.dur); }
+      inp.addEventListener("change", () => {
+        const m = parseMin(inp.value);
+        const bad = !(m > 0);
+        setInvalid(inp, bad);
+        if (!bad) { s.dur = Math.round(m * 60); inp.value = fmt(s.dur); compute(); }
+      });
+      const del = document.createElement("button");
+      del.textContent = "×";
+      del.setAttribute("aria-label", "Supprimer : " + s.name);
+      del.disabled = s.dur === "dev";
+      del.addEventListener("click", () => { stepsFor(state.proc).splice(i, 1); renderSteps(); compute(); });
+      row.append(name, inp, del);
+      box.appendChild(row);
+    });
+  }
+
+  function renderPlan() {
+    const steps = stepsFor(state.proc);
+    document.querySelectorAll('#steps input[data-dev]').forEach((i) => { i.value = Number.isFinite(devSeconds) ? fmt(devSeconds) : "—"; });
+    const total = steps.reduce((a, s) => a + (stepSeconds(s) || 0), 0);
+    $("fTotal").textContent = Number.isFinite(devSeconds) ? fmt(total) : "—";
+    const plan = $("plan");
+    plan.innerHTML = "";
+    steps.forEach((s, i) => {
+      const li = document.createElement("li");
+      if (timer.running || timer.paused) {
+        if (i < timer.idx) li.className = "past";
+        else if (i === timer.idx) li.className = "cur";
+      }
+      const a = document.createElement("span"); a.textContent = s.name;
+      const b = document.createElement("span"); b.textContent = Number.isFinite(stepSeconds(s)) ? fmt(stepSeconds(s)) : "—";
+      li.append(a, b);
+      plan.appendChild(li);
+    });
+    if (!timer.running && !timer.paused) idleClock();
+  }
+
+  // ---------- Minuteur ----------
+  const timer = { running: false, paused: false, idx: 0, start: 0, elapsed: 0, raf: 0, steps: [], lastTick: -1, lastAgit: -1, wake: null };
+  let audio = null;
+  const native = window.DevAndroid || null;
+
+  function beep(freq, dur, delay = 0) {
+    if (!state.sound || !audio) return;
+    const t0 = audio.currentTime + delay;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function vibrate(pattern) {
+    if (native) { try { native.vibrate(pattern.join(",")); } catch (e) { /* ignoré */ } }
+    else if (navigator.vibrate) navigator.vibrate(pattern);
+  }
+  async function keepAwake(on) {
+    if (native) { try { native.keepScreenOn(on); } catch (e) { /* ignoré */ } return; }
+    try {
+      if (on && "wakeLock" in navigator) timer.wake = await navigator.wakeLock.request("screen");
+      else if (!on && timer.wake) { timer.wake.release(); timer.wake = null; }
+    } catch (e) { timer.wake = null; }
+  }
+
+  // Périodes d'agitation pour une étape de révélation de durée d (s) : liste de [début, fin].
+  function agitWindows(d, mode) {
+    const w = [];
+    if (mode === "none") return w;
+    if (mode === "ilford") { w.push([0, 10]); for (let t = 60; t < d - 15; t += 60) w.push([t, t + 10]); }
+    if (mode === "kodak") { w.push([0, 30]); for (let t = 60; t < d - 10; t += 30) w.push([t, t + 5]); }
+    if (mode === "c41") { w.push([0, 10]); for (let t = 30; t < d - 10; t += 30) w.push([t, t + 5]); }
+    if (mode === "stand") { w.push([0, 30]); if (d > 120) w.push([Math.round(d / 2), Math.round(d / 2) + 10]); }
+    return w;
+  }
+
+  function idleClock() {
+    const first = timer.steps.length ? timer.steps : stepsFor(state.proc);
+    const s = first[0];
+    $("stepName").textContent = s ? s.name : "Aucune étape";
+    $("stepCount").textContent = s ? `1 / ${first.length}` : "";
+    $("clock").textContent = s && Number.isFinite(stepSeconds(s)) ? fmt(stepSeconds(s)) : "00:00";
+    $("agitMsg").textContent = "";
+    $("barFill").style.width = "0%";
+    $("btnStart").textContent = "Démarrer";
+    $("btnStart").disabled = !Number.isFinite(devSeconds) || !first.length;
+    $("btnNext").disabled = true;
+    $("timer").classList.remove("done");
+  }
+
+  function currentDur() { return timer.steps[timer.idx].secs; }
+
+  function tick() {
+    const now = performance.now();
+    const el = timer.elapsed + (now - timer.start) / 1000;
+    const d = currentDur();
+    const left = d - el;
+    const step = timer.steps[timer.idx];
+    $("clock").textContent = fmt(Math.ceil(Math.max(0, left)));
+    $("barFill").style.width = Math.min(100, (el / d) * 100) + "%";
+
+    // Agitation (étape de révélation seulement)
+    let msg = "";
+    if (step.dev) {
+      const win = step.windows.find(([a, b]) => el >= a && el < b);
+      if (win) {
+        msg = "Agitez maintenant";
+        if (timer.lastAgit !== win[0]) { timer.lastAgit = win[0]; beep(990, 0.12); beep(990, 0.12, 0.18); vibrate([120, 80, 120]); }
+      } else {
+        const next = step.windows.find(([a]) => a > el);
+        if (next) msg = `Prochaine agitation dans ${Math.ceil(next[0] - el)} s`;
+      }
+    }
+    if (left <= 10 && left > 0) msg = "Préparez-vous à vider la cuve";
+    $("agitMsg").textContent = msg;
+
+    const whole = Math.ceil(left);
+    if (whole <= 5 && whole > 0 && whole !== timer.lastTick) { timer.lastTick = whole; beep(880, 0.08); }
+
+    if (left <= 0) { endStep(); return; }
+    timer.raf = requestAnimationFrame(tick);
+  }
+
+  function beginStep(i) {
+    timer.idx = i;
+    timer.elapsed = 0; timer.start = performance.now(); timer.lastTick = -1; timer.lastAgit = -1;
+    const s = timer.steps[i];
+    $("stepName").textContent = s.name;
+    $("stepCount").textContent = `${i + 1} / ${timer.steps.length}`;
+    $("timer").classList.remove("done");
+    renderPlan();
+    cancelAnimationFrame(timer.raf);
+    timer.raf = requestAnimationFrame(tick);
+  }
+
+  function endStep() {
+    cancelAnimationFrame(timer.raf);
+    beep(1320, 0.4); beep(1320, 0.4, 0.55);
+    vibrate([400, 150, 400]);
+    if (timer.idx + 1 < timer.steps.length) {
+      // L'étape suivante attend que l'on verse le bain.
+      timer.running = false; timer.paused = true;
+      timer.idx += 1; timer.elapsed = 0;
+      const s = timer.steps[timer.idx];
+      $("stepName").textContent = s.name;
+      $("stepCount").textContent = `${timer.idx + 1} / ${timer.steps.length}`;
+      $("clock").textContent = fmt(s.secs);
+      $("barFill").style.width = "0%";
+      $("agitMsg").textContent = "Videz la cuve, versez le bain suivant puis appuyez sur Démarrer.";
+      $("btnStart").textContent = "Démarrer";
+      $("btnNext").disabled = timer.idx + 1 >= timer.steps.length;
+      renderPlan();
+    } else {
+      timer.running = false; timer.paused = false;
+      $("clock").textContent = "00:00";
+      $("barFill").style.width = "100%";
+      $("stepName").textContent = "Terminé";
+      $("agitMsg").textContent = "Développement terminé. Suspendez le film pour le séchage.";
+      $("timer").classList.add("done");
+      $("btnStart").textContent = "Recommencer";
+      $("btnNext").disabled = true;
+      timer.steps = [];
+      keepAwake(false);
+      renderPlanDone();
+    }
+  }
+  function renderPlanDone() { document.querySelectorAll("#plan li").forEach((li) => { li.className = "past"; }); }
+
+  function startPause() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
+    if (audio && audio.state === "suspended") audio.resume();
+
+    if (timer.running) { // pause
+      timer.elapsed += (performance.now() - timer.start) / 1000;
+      timer.running = false; timer.paused = true;
+      cancelAnimationFrame(timer.raf);
+      $("btnStart").textContent = "Reprendre";
+      $("agitMsg").textContent = "En pause";
+      return;
+    }
+    if (!timer.paused) { // nouveau départ : fige les durées
+      const mode = agitFor(state.proc);
+      timer.steps = stepsFor(state.proc).map((s) => {
+        const secs = stepSeconds(s);
+        return { name: s.name, secs, dev: s.dur === "dev", windows: s.dur === "dev" ? agitWindows(secs, mode) : [] };
+      }).filter((s) => s.secs > 0);
+      if (!timer.steps.length) return;
+      timer.idx = 0; timer.elapsed = 0;
+      $("timer").classList.remove("done");
+    }
+    timer.running = true; timer.paused = false;
+    timer.start = performance.now();
+    $("btnStart").textContent = "Pause";
+    $("btnNext").disabled = timer.idx + 1 >= timer.steps.length;
+    keepAwake(true);
+    beep(660, 0.12);
+    if (timer.elapsed === 0) beginStep(timer.idx); else timer.raf = requestAnimationFrame(tick);
+  }
+
+  function nextStep() {
+    if (!timer.steps.length || timer.idx + 1 >= timer.steps.length) return;
+    cancelAnimationFrame(timer.raf);
+    timer.running = true; timer.paused = false;
+    $("btnStart").textContent = "Pause";
+    $("btnNext").disabled = timer.idx + 2 >= timer.steps.length;
+    beginStep(timer.idx + 1);
+  }
+
+  function resetTimer() {
+    cancelAnimationFrame(timer.raf);
+    timer.running = false; timer.paused = false; timer.idx = 0; timer.elapsed = 0; timer.steps = [];
+    keepAwake(false);
+    renderPlan();
+  }
+
+  // ---------- Recettes ----------
+  const RECIPE_KEYS = ["proc", "film", "dev", "customDev", "baseTime", "baseTemp", "boxIso", "ei", "dil", "pushPct",
+    "cBaseTime", "cBaseTemp", "usePct", "freeRolls"];
+  function recipeName() {
+    if (state.proc === "bw") {
+      const f = film(), d = f.devs[state.dev];
+      const fname = f.devs.length ? f.name : "Film";
+      return `${fname} @${state.ei || "?"} · ${d ? d[0] : (state.customDev || "révélateur")} · ${state.tempByProc.bw} °C`;
+    }
+    return `${state.proc === "e6" ? "E-6" : "C-41"} · ${kit().name.split(" (")[0]} · ${state.tempByProc[state.proc]} °C`;
+  }
+  function renderRecipes() {
+    const box = $("recipes");
+    box.innerHTML = "";
+    if (!state.recipes.length) {
+      const p = document.createElement("p"); p.className = "hint"; p.textContent = "Aucune recette enregistrée.";
+      box.appendChild(p); return;
+    }
+    state.recipes.forEach((r, i) => {
+      const row = document.createElement("div"); row.className = "recipe";
+      const load = document.createElement("button"); load.textContent = r.name;
+      load.addEventListener("click", () => applyRecipe(r));
+      const ren = document.createElement("button"); ren.className = "small"; ren.textContent = "Renommer";
+      ren.addEventListener("click", () => {
+        const n = prompt("Nom de la recette", r.name);
+        if (n && n.trim()) { r.name = n.trim(); save(); renderRecipes(); }
+      });
+      const del = document.createElement("button"); del.className = "small"; del.textContent = "Supprimer";
+      del.addEventListener("click", () => { if (confirm(`Supprimer « ${r.name} » ?`)) { state.recipes.splice(i, 1); save(); renderRecipes(); } });
+      row.append(load, ren, del);
+      box.appendChild(row);
+    });
+  }
+  function applyRecipe(r) {
+    resetTimer();
+    RECIPE_KEYS.forEach((k) => { if (k in r.data) state[k] = r.data[k]; });
+    if (r.data.kit) state.kit[r.data.proc] = r.data.kit;
+    state.cFor = r.data.proc;
+    if (r.data.push !== undefined) state.push[r.data.proc] = r.data.push;
+    if (r.data.temp) state.tempByProc[r.data.proc] = r.data.temp;
+    if (r.data.steps) { stepsFor(r.data.proc); state.steps[r.data.proc] = JSON.parse(JSON.stringify(r.data.steps)); }
+    if (r.data.agitation) { agitFor(r.data.proc); state.agitation[r.data.proc] = r.data.agitation; }
+    syncInputs(); compute();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("saveRecipe").addEventListener("click", () => {
+    const n = prompt("Nom de la recette", recipeName());
+    if (!n || !n.trim()) return;
+    const data = {};
+    RECIPE_KEYS.forEach((k) => { data[k] = state[k]; });
+    data.kit = state.kit[state.proc];
+    data.push = state.push[state.proc];
+    data.temp = state.tempByProc[state.proc];
+    data.steps = JSON.parse(JSON.stringify(stepsFor(state.proc)));
+    data.agitation = agitFor(state.proc);
+    state.recipes.push({ name: n.trim(), data });
+    save(); renderRecipes();
+  });
+
+  // ---------- Événements ----------
+  document.querySelectorAll("#procTabs button").forEach((b) => b.addEventListener("click", () => {
+    if (state.proc === b.dataset.proc) return;
+    resetTimer();
+    state.proc = b.dataset.proc;
+    ensureKitPreset();
+    syncInputs(); compute();
+  }));
+  filmSel.addEventListener("change", () => {
+    state.film = filmSel.value; state.dev = 0;
+    if (!film().devs.length) { state.dev = "other"; } else loadBwPreset();
+    syncInputs(); compute();
+  });
+  devSel.addEventListener("change", () => {
+    state.dev = devSel.value === "other" ? "other" : Number(devSel.value);
+    if (state.dev !== "other") { const ei = state.ei; loadBwPreset(); state.ei = ei; }
+    syncInputs(); compute();
+  });
+  kitSel.addEventListener("change", () => { state.kit[state.proc] = kitSel.value; loadKitPreset(); syncInputs(); compute(); });
+  pushSel.addEventListener("change", () => { state.push[state.proc] = pushSel.value; compute(); });
+
+  const bind = (id, key) => $(id).addEventListener("input", (e) => { state[key] = e.target.value; compute(); });
+  [["customDev", "customDev"], ["baseTime", "baseTime"], ["baseTemp", "baseTemp"], ["boxIso", "boxIso"], ["ei", "ei"],
+   ["volume", "volume"], ["pushPct", "pushPct"], ["dil", "dil"], ["cBaseTime", "cBaseTime"], ["cBaseTemp", "cBaseTemp"],
+   ["used", "used"], ["usePct", "usePct"], ["freeRolls", "freeRolls"]].forEach(([id, k]) => bind(id, k));
+  $("temp").addEventListener("input", (e) => { state.tempByProc[state.proc] = e.target.value; compute(); });
+  $("tempChips").addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    state.tempByProc[state.proc] = t.dataset.t.replace(".", ",");
+    $("temp").value = state.tempByProc[state.proc]; compute();
+  });
+  $("agitation").addEventListener("change", (e) => { agitFor(state.proc); state.agitation[state.proc] = e.target.value; save(); });
+  $("sound").addEventListener("change", (e) => { state.sound = e.target.checked; save(); });
+
+  $("addStep").addEventListener("click", () => {
+    const n = $("newStepName").value.trim(), m = parseMin($("newStepTime").value);
+    setInvalid($("newStepTime"), !(m > 0));
+    if (!n || !(m > 0)) return;
+    stepsFor(state.proc).push({ name: n, dur: Math.round(m * 60) });
+    $("newStepName").value = ""; $("newStepTime").value = "";
+    renderSteps(); compute();
+  });
+  $("resetSteps").addEventListener("click", () => {
+    state.steps[state.proc] = DEFAULT_STEPS[state.proc].map(([n, d]) => ({ name: n, dur: d }));
+    agitFor(state.proc);
+    state.agitation[state.proc] = DEFAULT_AGIT[state.proc];
+    resetTimer(); syncInputs(); compute();
+  });
+
+  $("btnStart").addEventListener("click", startPause);
+  $("btnNext").addEventListener("click", nextStep);
+  $("btnReset").addEventListener("click", resetTimer);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && timer.running) keepAwake(true);
+  });
+
+  // ---------- Démarrage ----------
+  if (!["bw", "c41", "e6"].includes(state.proc)) state.proc = "bw";
+  if (!state.baseTime) loadBwPreset();
+  ensureKitPreset();
+  syncInputs();
+  compute();
+  renderRecipes();
+})();
+</script>
+</body>
+</html>

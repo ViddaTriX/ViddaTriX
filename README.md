@@ -64,3 +64,31 @@ base64 -w0 pose.jks   # valeur de POSE_KEYSTORE_BASE64
 ```
 
 - `POSE_KEYSTORE_BASE64`, `POSE_KEYSTORE_PASSWORD`, `POSE_KEY_ALIAS`, `POSE_KEY_PASSWORD`
+
+---
+
+# Développement Film
+
+Calculateur de temps de développement pour films noir et blanc et couleur, avec minuteur d'agitation.
+Ouvrez `developpement.html` dans un navigateur, ou installez l'appli Android.
+
+## Fonctions
+
+- **Noir et blanc** : films Ilford, Kentmere, Kodak, Foma avec les révélateurs courants (ID-11/D-76, DD-X,
+  Ilfosol 3, HC-110, Rodinal, Xtol, T-Max Dev) ; temps indicatifs à 20 °C, modifiables, ou temps saisi
+  pour tout autre couple film/révélateur.
+- **Couleur C-41** et **diapo E-6** : temps de référence du kit, poussage/retenue, allongement selon le
+  nombre de films déjà développés dans le bain.
+- **Correction de température** : `t × e^(−0,081 × ΔT)` en noir et blanc, `t × e^(−0,1 × ΔT)` en C-41.
+- **Poussage / retenue noir et blanc** : `t × 1,25^IL` (pourcentage réglable).
+- **Dilution** : volumes de concentré et d'eau pour la cuve.
+- **Minuteur en plusieurs étapes** (révélateur, arrêt, fixateur, lavage… modifiables) avec signaux
+  d'agitation (Ilford, Kodak, couleur, semi-stand), bips, vibration et écran maintenu allumé.
+- **Recettes** enregistrées dans le téléphone.
+
+## Appli Android
+
+Le dossier `android-developpement/` contient l'appli (même principe que Pose Sténopé : WebView hors ligne).
+Le workflow **Appli Android Développement** produit l'artefact `developpement-film-apk` à chaque push ;
+un tag `dev-v1.0`, `dev-v1.1`… publie l'APK dans une release. Secrets de signature facultatifs :
+`DEV_KEYSTORE_BASE64`, `DEV_KEYSTORE_PASSWORD`, `DEV_KEY_ALIAS`, `DEV_KEY_PASSWORD`.
