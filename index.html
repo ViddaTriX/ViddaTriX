@@ -45,7 +45,11 @@ body {
 }
 .wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px; }
 
-header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+header > div:nth-child(2) { flex: 1 1 220px; min-width: 0; }
+nav.apps { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+nav.apps a { padding: 6px 12px; border-radius: 6px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+nav.apps a[aria-current="page"] { background: var(--ink); color: var(--bg); }
 .pinhole {
   width: 44px; height: 44px; flex: none; border-radius: 50%;
   background: var(--ink);
@@ -104,6 +108,7 @@ input[aria-invalid="true"] { border-color: var(--warn); }
 
 .hint { font-size: 0.84rem; color: var(--muted); margin: 0; }
 .hint strong { color: var(--ink); font-weight: 600; }
+.hint a { color: var(--accent); }
 .hint.warn { color: var(--warn); }
 
 button {
@@ -179,6 +184,10 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
       <h1>Pose Sténopé</h1>
       <p>Temps de pose pour appareil sténopé, avec correction de l'effet Schwarzschild.</p>
     </div>
+    <nav class="apps" aria-label="Outils">
+      <a href="posemetre.html">Posemètre</a>
+      <a href="index.html" aria-current="page">Sténopé</a>
+    </nav>
   </header>
 
   <div class="grid">
@@ -215,7 +224,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
               <span class="input-unit"><input id="mT" autocomplete="off" value="1/125" list="speeds"><span>s</span></span>
             </label>
           </div>
-          <p class="hint" style="margin-top:10px">Réglez le posemètre (ou l'appli du téléphone) sur la même sensibilité ISO que le film ci-dessous.</p>
+          <p class="hint" style="margin-top:10px">Réglez le posemètre (ou l'appli du téléphone) sur la même sensibilité ISO que le film ci-dessous. Pour mesurer avec ce téléphone, ouvrez le <a href="posemetre.html">Posemètre</a> puis « Calculer pour un sténopé ».</p>
         </div>
 
         <div id="pane-ev" hidden>

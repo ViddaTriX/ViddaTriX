@@ -1,9 +1,30 @@
-# Pose Sténopé
+# Pose argentique
 
-Calculateur de temps de pose pour appareil photo sténopé, en une seule page HTML sans dépendance.
-Ouvrez `index.html` dans un navigateur (ordinateur ou téléphone).
+Deux outils pour photographier en argentique, en pages HTML sans dépendance :
 
-## Fonctions
+- `posemetre.html` : **posemètre** qui mesure la lumière avec la caméra du téléphone ;
+- `index.html` : **Pose Sténopé**, calculateur de temps de pose pour appareil sténopé.
+
+## Posemètre
+
+- **Mesure** par la caméra arrière, en *spot* (touchez l'image pour viser) ou en *moyenne*, avec
+  bouton « Mémoriser ». La caméra règle son exposition pour rendre la zone en gris moyen ; ses
+  réglages réels donnent l'indice de lumination : `IL₁₀₀ = log₂(N² / t) − log₂(ISO / 100)`.
+- **Couple ouverture / vitesse** : choisissez l'ouverture (la vitesse est calculée) ou la vitesse
+  (l'ouverture est calculée), arrondi à la valeur marquée la plus proche avec l'écart en tiers d'IL.
+- **Tableau** de tous les couples équivalents, avec les limites de votre appareil
+  (ouvertures et vitesses extrêmes).
+- **Film** : sensibilité ISO ; **compensation** et **étalonnage** du téléphone en IL.
+- « Calculer pour un sténopé » envoie la mesure au calculateur sténopé.
+
+Dans l'appli Android, la mesure lit directement le temps d'exposition, l'ISO et l'ouverture du
+capteur (Camera2). Dans un navigateur, elle ne fonctionne que si celui-ci expose ces réglages
+(certaines versions de Chrome sur Android) ; sinon, saisissez l'IL à la main.
+
+Les téléphones ne visent pas tous exactement le même gris : vérifiez une fois en plein soleil
+(IL 15 attendu) ou contre un posemètre fiable, et reportez l'écart dans « Étalonnage ».
+
+## Pose Sténopé
 
 - **Sténopé** : diamètre du trou et focale → ouverture (f/N), avec le diamètre optimal (critère de Rayleigh).
 - **Lumière**, trois façons de la renseigner :
@@ -28,9 +49,10 @@ Les réglages sont mémorisés dans le navigateur.
 
 ## Appli Android
 
-Le dossier `android/` contient une appli Android (Java, sans dépendance) qui affiche la même page
-dans une WebView, hors ligne. Elle ajoute la vibration native en fin de pose et garde l'écran allumé
-pendant le minuteur.
+Le dossier `android/` contient une appli Android « Pose argentique » (Java, sans dépendance) qui
+affiche les deux pages dans une WebView, hors ligne, en s'ouvrant sur le posemètre. Elle mesure la
+lumière avec la caméra (permission demandée au premier usage ; l'image s'affiche en haut de l'écran),
+ajoute la vibration native en fin de pose et garde l'écran allumé pendant la mesure et le minuteur.
 
 ### Récupérer l'APK
 

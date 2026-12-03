@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Posemètre</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout : mesure et réglages à gauche, couple ouverture/vitesse collant à droite ; une colonne sur téléphone (résultat en haut). */
+:root {
+  --bg: #eceeeb;
+  --surface: #f8f9f6;
+  --ink: #1b1f1d;
+  --muted: #59625d;
+  --line: #cbd2cd;
+  --accent: #8a5a12;
+  --accent-soft: #eadcc2;
+  --on-accent: #fffaf0;
+  --warn: #9b3b1f;
+  --ok: #3d6b3a;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111412; --surface: #1a1e1c; --ink: #e6e9e5; --muted: #9aa49e; --line: #2f3633;
+    --accent: #dba746; --accent-soft: #3a2f1b; --on-accent: #1a1406; --warn: #f08a63; --ok: #8cc488;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111412; --surface: #1a1e1c; --ink: #e6e9e5; --muted: #9aa49e; --line: #2f3633;
+  --accent: #dba746; --accent-soft: #3a2f1b; --on-accent: #1a1406; --warn: #f08a63; --ok: #8cc488;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px; }
+
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+.dial {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  background: var(--ink); position: relative;
+}
+.dial::before {
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  border: 2px solid var(--accent); border-right-color: transparent; transform: rotate(-30deg);
+}
+.dial::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 14px; margin-left: -1px;
+  background: var(--accent); transform-origin: 50% 0; transform: rotate(210deg);
+}
+.titles { flex: 1 1 220px; min-width: 0; }
+h1 { font: 700 clamp(1.6rem, 4vw, 2.2rem)/1.05 var(--font-display); margin: 0; letter-spacing: -0.01em; }
+header p { margin: 2px 0 0; color: var(--muted); }
+nav.apps { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+nav.apps a { padding: 6px 12px; border-radius: 6px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+nav.apps a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 28px; align-items: start; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid > .result { position: static; order: -1; }
+}
+
+.controls { display: grid; gap: 18px; min-width: 0; }
+section.block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: grid; gap: 14px; min-width: 0;
+}
+h2 {
+  font: 600 0.74rem/1 var(--font-body);
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); margin: 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+h2 .derived { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--accent); font-size: 0.85rem; font-weight: 500; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+label.field { display: grid; gap: 5px; font-size: 0.86rem; color: var(--muted); }
+.input-unit { position: relative; display: flex; }
+input, select {
+  width: 100%; min-width: 0;
+  font: 500 1rem var(--font-mono);
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 7px;
+  padding: 9px 10px;
+}
+select { font-family: var(--font-mono); }
+.input-unit input { padding-right: 44px; }
+.input-unit span {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  font: 0.85rem var(--font-mono); color: var(--muted); pointer-events: none;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input[aria-invalid="true"] { border-color: var(--warn); }
+
+.hint { font-size: 0.84rem; color: var(--muted); margin: 0; }
+.hint strong { color: var(--ink); font-weight: 600; }
+.hint.warn { color: var(--warn); }
+
+button {
+  font: 500 0.9rem var(--font-body);
+  color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.link { border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 9px; border: 1px solid var(--line); }
+.tabs button { flex: 1; border: 0; border-radius: 6px; padding: 7px 6px; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+/* Rangées de bagues (ouvertures, vitesses, ISO) */
+.ring { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.ring button {
+  flex: none; font: 500 0.95rem var(--font-mono); font-variant-numeric: tabular-nums;
+  padding: 8px 10px; min-width: 3.4em; text-align: center;
+}
+.ring button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Visée navigateur */
+.viewer {
+  position: relative; border-radius: 8px; overflow: hidden; background: #000;
+  aspect-ratio: 4 / 3; max-height: 46vh; width: 100%; max-width: 100%; cursor: crosshair;
+}
+.viewer video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.viewer .spot {
+  position: absolute; width: 18%; aspect-ratio: 1; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+.viewer .frame { position: absolute; inset: 12%; border: 2px dashed rgb(255 255 255 / 0.75); border-radius: 6px; pointer-events: none; }
+.viewer .placeholder {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  color: #c9cec9; font-size: 0.9rem; padding: 16px; background: #000;
+}
+
+.measure-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.measure-actions .status { margin-left: auto; font-size: 0.84rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.live { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.dot.held { background: var(--accent); }
+.dot.bad { background: var(--warn); }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+
+/* Résultat */
+.result {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  background: var(--ink); color: var(--bg);
+  border-radius: 14px; padding: 22px;
+  display: grid; gap: 18px;
+}
+.result .eyebrow { font: 600 0.72rem/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.7; }
+.pair { display: flex; align-items: baseline; gap: 0.5em; flex-wrap: wrap; font: 500 clamp(2.2rem, 7vw, 3.2rem)/1 var(--font-mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.pair .sep { opacity: 0.35; font-size: 0.7em; }
+.pair .free { color: var(--accent-soft); }
+.exact { font-size: 0.86rem; opacity: 0.75; margin: 8px 0 0; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.facts div { display: grid; gap: 2px; min-width: 0; }
+.facts dt { font-size: 0.78rem; opacity: 0.68; }
+.facts dd { margin: 0; font: 500 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.alert { margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; background: color-mix(in srgb, var(--warn) 28%, transparent); }
+.result .row { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); padding-top: 16px; }
+.result button { color: var(--bg); border-color: color-mix(in srgb, var(--bg) 35%, transparent); }
+.result button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Tableau */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 50%, transparent); }
+tr.current td { background: var(--accent-soft); }
+tr.out td { color: var(--muted); }
+tr.out td:last-child { color: var(--warn); }
+@media (max-width: 480px) { th:nth-child(2), td:nth-child(2) { display: none; } }
+
+details summary { cursor: pointer; font-weight: 600; }
+details p, details li { color: var(--muted); font-size: 0.9rem; max-width: 65ch; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="dial" aria-hidden="true"></div>
+    <div class="titles">
+      <h1>Posemètre</h1>
+      <p>Mesure la lumière avec la caméra du téléphone et donne le couple ouverture / vitesse.</p>
+    </div>
+    <nav class="apps" aria-label="Outils">
+      <a href="posemetre.html" aria-current="page">Posemètre</a>
+      <a href="index.html">Sténopé</a>
+    </nav>
+  </header>
+
+  <div class="grid">
+    <div class="controls">
+      <section class="block" aria-labelledby="h-measure">
+        <h2 id="h-measure">Mesure <span class="derived" id="evShow">IL₁₀₀ —</span></h2>
+
+        <div class="viewer" id="viewer">
+          <video id="video" playsinline muted></video>
+          <div class="spot" id="spotMark" style="left:50%;top:50%"></div>
+          <div class="frame" id="frameMark" hidden></div>
+          <div class="placeholder" id="placeholder">Touchez « Mesurer » puis visez le sujet.<br>Un gris moyen (herbe, ciel bleu nord, asphalte) donne la mesure la plus juste.</div>
+        </div>
+        <p class="hint" id="nativeHint" hidden>L'image de la caméra s'affiche en haut de l'écran. Touchez-la pour déplacer le point de mesure.</p>
+
+        <div class="tabs" role="tablist" aria-label="Mode de mesure">
+          <button role="tab" data-metering="spot" aria-selected="true">Spot</button>
+          <button role="tab" data-metering="average" aria-selected="false">Moyenne</button>
+        </div>
+
+        <div class="measure-actions">
+          <button class="primary" id="btnMeasure" type="button">Mesurer</button>
+          <button id="btnHold" type="button" disabled>Mémoriser</button>
+          <span class="status"><i class="dot" id="dot"></i><span id="status">Caméra éteinte</span></span>
+        </div>
+
+        <div class="fields">
+          <label class="field">IL mesuré à ISO 100
+            <span class="input-unit"><input id="ev100" inputmode="decimal" autocomplete="off" value="13"><span>IL</span></span>
+          </label>
+          <label class="field">Compensation
+            <span class="input-unit"><input id="comp" inputmode="decimal" autocomplete="off" value="0"><span>IL</span></span>
+          </label>
+        </div>
+        <p class="hint">Saisir un IL à la main fige la mesure. Compensation : +1 IL pour un contre-jour ou un sujet blanc, −1 IL pour un sujet sombre.</p>
+      </section>
+
+      <section class="block" aria-labelledby="h-set">
+        <h2 id="h-set">Réglage de l'appareil</h2>
+        <div class="tabs" role="tablist" aria-label="Priorité">
+          <button role="tab" data-prio="A" aria-selected="true">Je choisis l'ouverture</button>
+          <button role="tab" data-prio="S" aria-selected="false">Je choisis la vitesse</button>
+        </div>
+        <div class="ring" id="ringN" aria-label="Ouverture"></div>
+        <div class="ring" id="ringT" aria-label="Vitesse" hidden></div>
+      </section>
+
+      <section class="block" aria-labelledby="h-film">
+        <h2 id="h-film">Film <span class="derived" id="isoShow">ISO —</span></h2>
+        <div class="ring" id="ringIso" aria-label="Sensibilité"></div>
+        <div class="fields">
+          <label class="field">Autre sensibilité
+            <span class="input-unit"><input id="iso" inputmode="decimal" autocomplete="off" value="400"><span>ISO</span></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="h-table">
+        <h2 id="h-table">Tous les couples équivalents</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ouverture</th><th class="num">Exact</th><th class="num">Vitesse à régler</th><th class="num">Écart</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="hint">Touchez une ligne pour la choisir. En gris : hors des limites de l'appareil.</p>
+      </section>
+
+      <section class="block" aria-labelledby="h-cam">
+        <h2 id="h-cam">Limites de l'appareil et étalonnage</h2>
+        <div class="fields">
+          <label class="field">Ouverture max.
+            <select id="nMin"></select>
+          </label>
+          <label class="field">Ouverture min.
+            <select id="nMax"></select>
+          </label>
+          <label class="field">Vitesse la plus rapide
+            <select id="tFast"></select>
+          </label>
+          <label class="field">Vitesse la plus lente
+            <select id="tSlow"></select>
+          </label>
+          <label class="field">Étalonnage du téléphone
+            <span class="input-unit"><input id="calib" inputmode="decimal" autocomplete="off" value="0"><span>IL</span></span>
+          </label>
+          <label class="field" id="phoneNField">Ouverture de l'objectif du téléphone
+            <span class="input-unit"><input id="phoneN" inputmode="decimal" autocomplete="off" value="1,8"><span>f/</span></span>
+          </label>
+        </div>
+        <p class="hint">Pour étalonner : mesurez une scène en plein soleil (IL 15 attendu) ou comparez avec un posemètre fiable, puis entrez l'écart. +1 IL si vos négatifs sont trop denses.</p>
+      </section>
+
+      <section class="block">
+        <details>
+          <summary>Comment la mesure est faite</summary>
+          <ul>
+            <li>La caméra du téléphone règle son exposition pour rendre la zone visée en gris moyen (18 %). Ses réglages donnent l'indice de lumination : <code>IL₁₀₀ = log₂(N² ÷ t) − log₂(ISO ÷ 100)</code>.</li>
+            <li>Pour votre film : <code>t = N² ÷ 2^(IL₁₀₀ + log₂(ISO/100) + étalonnage − compensation)</code>, arrondi à la vitesse marquée la plus proche.</li>
+            <li>Dans un navigateur, la mesure n'est possible que si celui-ci donne le temps d'exposition et l'ISO de la caméra (Chrome sur Android, le plus souvent). L'appli Android lit ces valeurs directement.</li>
+            <li>Une mesure réfléchie se trompe sur les sujets très clairs ou très sombres : visez un gris moyen ou compensez.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+
+    <aside class="result" aria-live="polite">
+      <div>
+        <div class="eyebrow" id="resultLabel">Vitesse à régler</div>
+        <div class="pair"><span id="pN">f/8</span><span class="sep">·</span><span id="pT">—</span></div>
+        <p class="exact" id="exact"></p>
+      </div>
+      <p class="alert" id="alert" hidden></p>
+      <dl class="facts">
+        <div><dt>IL mesuré (ISO 100)</dt><dd id="fEv">—</dd></div>
+        <div><dt>IL pour le film</dt><dd id="fEvFilm">—</dd></div>
+        <div><dt>Sensibilité</dt><dd id="fIso">—</dd></div>
+        <div><dt>Mesure</dt><dd id="fSource">—</dd></div>
+      </dl>
+      <div class="row">
+        <button type="button" id="btnPinhole">Calculer pour un sténopé</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const APERTURES = [1, 1.2, 1.4, 1.8, 2, 2.8, 3.5, 4, 5.6, 8, 11, 16, 22, 32, 45, 64];
+  // Ouvertures du tableau : pleines valeurs seulement.
+  const FULL_N = [1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32, 45, 64];
+  // Vitesses marquées (secondes), du plus rapide au plus lent.
+  const SPEEDS = [1/8000, 1/4000, 1/2000, 1/1000, 1/500, 1/250, 1/125, 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1, 2, 4, 8, 15, 30, 60];
+  const ISOS = [25, 50, 64, 100, 125, 160, 200, 400, 800, 1600, 3200];
+
+  const $ = (id) => document.getElementById(id);
+  const STORE = "pose-posemetre-v1";
+  const PINHOLE_STORE = "pose-stenope-v1";
+
+  const state = {
+    ev100: "13", comp: "0", iso: "400", prio: "A", N: 8, T: 1/125, metering: "spot",
+    nMin: 2, nMax: 22, tFast: 1/1000, tSlow: 1, calib: "0", phoneN: "1,8",
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved && typeof saved === "object") Object.assign(state, saved);
+  } catch (e) { /* stockage indisponible */ }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* ignoré */ } }
+
+  const num = (str) => { const s = String(str ?? "").trim().replace(",", ".").replace("−", "-"); return s === "" ? NaN : Number(s); };
+  const fr = (x, d) => x.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+  const fmtN = (n) => "f/" + fr(n, 1);
+  const fmtEv = (x) => isFinite(x) ? fr(Math.round(x * 10) / 10, 1) : "—";
+
+  function fmtT(s) {
+    if (!isFinite(s) || s <= 0) return "—";
+    if (s < 0.75) return "1/" + Math.round(1 / s);
+    if (s < 10) return fr(Math.round(s * 10) / 10, 1) + " s";
+    if (s < 60) return Math.round(s) + " s";
+    const m = Math.floor(s / 60), r = Math.round(s % 60);
+    return r ? m + " min " + String(r).padStart(2, "0") : m + " min";
+  }
+  // Écart en IL entre la valeur réglée et la valeur exacte (positif = plus de lumière sur le film).
+  function fmtStops(x) {
+    if (!isFinite(x) || Math.abs(x) < 0.15) return "juste";
+    const thirds = Math.round(x * 3);
+    const whole = Math.trunc(thirds / 3), rest = Math.abs(thirds % 3);
+    const frac = rest === 1 ? "⅓" : rest === 2 ? "⅔" : "";
+    const body = (whole ? Math.abs(whole) : "") + (whole && frac ? " " : "") + frac;
+    return (x > 0 ? "+" : "−") + (body || "0") + " IL";
+  }
+  function nearestSpeed(t) {
+    let best = SPEEDS[0];
+    for (const s of SPEEDS) if (Math.abs(Math.log2(s / t)) < Math.abs(Math.log2(best / t))) best = s;
+    return best;
+  }
+  function nearestAperture(n, list) {
+    let best = list[0];
+    for (const a of list) if (Math.abs(Math.log2(a / n)) < Math.abs(Math.log2(best / n))) best = a;
+    return best;
+  }
+
+  // ---- Interface : bagues ----
+  function ring(el, values, label, onPick) {
+    el.innerHTML = "";
+    values.forEach((v) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.v = String(v); b.textContent = label(v);
+      b.addEventListener("click", () => onPick(v));
+      el.appendChild(b);
+    });
+  }
+  function pressRing(el, v) {
+    el.querySelectorAll("button").forEach((b) => {
+      const on = Math.abs(Number(b.dataset.v) - v) < 1e-9;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on && el.offsetParent) el.scrollLeft = b.offsetLeft - el.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
+    });
+  }
+
+  function buildRings() {
+    const ns = APERTURES.filter((n) => n >= state.nMin - 1e-9 && n <= state.nMax + 1e-9);
+    ring($("ringN"), ns, fmtN, (n) => { state.N = n; state.prio = "A"; update(); });
+    const ts = SPEEDS.filter((t) => t >= state.tFast - 1e-9 && t <= state.tSlow + 1e-9);
+    ring($("ringT"), ts, fmtT, (t) => { state.T = t; state.prio = "S"; update(); });
+  }
+  ring($("ringIso"), ISOS, String, (v) => { state.iso = String(v); $("iso").value = state.iso; update(); });
+
+  function fillSelect(sel, values, label, current) {
+    sel.innerHTML = "";
+    values.forEach((v) => { const o = document.createElement("option"); o.value = String(v); o.textContent = label(v); sel.appendChild(o); });
+    sel.value = String(current);
+  }
+  fillSelect($("nMin"), APERTURES.filter((n) => n <= 4), fmtN, state.nMin);
+  fillSelect($("nMax"), APERTURES.filter((n) => n >= 8), fmtN, state.nMax);
+  fillSelect($("tFast"), SPEEDS.filter((t) => t <= 1/250), (t) => fmtT(t) + " s", state.tFast);
+  fillSelect($("tSlow"), SPEEDS.filter((t) => t >= 1/8), (t) => (t < 0.75 ? fmtT(t) + " s" : fmtT(t)), state.tSlow);
+  [["nMin", "nMin"], ["nMax", "nMax"], ["tFast", "tFast"], ["tSlow", "tSlow"]].forEach(([id, key]) => {
+    $(id).addEventListener("change", () => { state[key] = Number($(id).value); buildRings(); update(); });
+  });
+
+  ["comp", "iso", "calib", "phoneN"].forEach((id) => {
+    $(id).value = state[id];
+    $(id).addEventListener("input", () => { state[id] = $(id).value; update(); });
+  });
+  $("ev100").value = state.ev100;
+  $("ev100").addEventListener("input", () => {
+    state.ev100 = $("ev100").value;
+    if (meter.on) setHeld(true);
+    meter.source = "manual";
+    update();
+  });
+
+  document.querySelectorAll("[data-prio]").forEach((b) => b.addEventListener("click", () => { state.prio = b.dataset.prio; update(); }));
+  document.querySelectorAll("[data-metering]").forEach((b) => b.addEventListener("click", () => {
+    state.metering = b.dataset.metering; meter.smooth = NaN;
+    if (native && meter.on) native.setMetering(state.metering);
+    update();
+  }));
+
+  // ---- Calcul ----
+  function mark(id, ok) { $(id).setAttribute("aria-invalid", ok ? "false" : "true"); }
+
+  function update() {
+    const ev100 = num(state.ev100), iso = num(state.iso), comp = num(state.comp) || 0, calib = num(state.calib) || 0;
+    mark("ev100", isFinite(ev100)); mark("iso", iso > 0); mark("comp", isFinite(num(state.comp)) || state.comp.trim() === "");
+    mark("calib", isFinite(num(state.calib)) || state.calib.trim() === "");
+
+    // Corrige une ouverture ou une vitesse choisie hors des nouvelles limites.
+    const ns = APERTURES.filter((n) => n >= state.nMin - 1e-9 && n <= state.nMax + 1e-9);
+    if (!ns.some((n) => Math.abs(n - state.N) < 1e-9)) state.N = nearestAperture(state.N, ns);
+    const ts = SPEEDS.filter((t) => t >= state.tFast - 1e-9 && t <= state.tSlow + 1e-9);
+    if (!ts.some((t) => Math.abs(t - state.T) < 1e-9)) state.T = ts.reduce((a, b) => Math.abs(Math.log2(b / state.T)) < Math.abs(Math.log2(a / state.T)) ? b : a);
+
+    const evMeasured = ev100 + calib;           // IL réel de la scène, à ISO 100
+    const evFilm = evMeasured + Math.log2(iso / 100) - comp;
+    const k = Math.pow(2, evFilm);              // N² / t
+
+    $("evShow").textContent = "IL₁₀₀ " + fmtEv(evMeasured);
+    $("isoShow").textContent = iso > 0 ? "ISO " + fr(iso, 0) : "ISO —";
+    pressRing($("ringIso"), iso);
+
+    document.querySelectorAll("[data-prio]").forEach((b) => b.setAttribute("aria-selected", b.dataset.prio === state.prio ? "true" : "false"));
+    document.querySelectorAll("[data-metering]").forEach((b) => b.setAttribute("aria-selected", b.dataset.metering === state.metering ? "true" : "false"));
+    $("ringN").hidden = state.prio !== "A";
+    $("ringT").hidden = state.prio !== "S";
+    pressRing($("ringN"), state.N);
+    pressRing($("ringT"), state.T);
+    $("spotMark").hidden = state.metering !== "spot";
+    $("frameMark").hidden = state.metering === "spot";
+
+    let alertMsg = "";
+    const valid = isFinite(k) && k > 0;
+    if (state.prio === "A") {
+      $("resultLabel").textContent = "Vitesse à régler";
+      const tExact = state.N * state.N / k;
+      const t = nearestSpeed(tExact);
+      $("pN").className = ""; $("pT").className = "free";
+      $("pN").textContent = fmtN(state.N);
+      $("pT").textContent = valid ? fmtT(t) : "—";
+      $("exact").textContent = valid ? "Valeur exacte : " + fmtT(tExact) + (tExact >= 0.75 ? "" : " s") + " · réglage " + fmtStops(Math.log2(t / tExact)) : "";
+      if (valid && tExact < state.tFast / 1.26) alertMsg = "Trop de lumière pour " + fmtN(state.N) + " : fermez le diaphragme ou ajoutez un filtre gris neutre.";
+      else if (valid && tExact > state.tSlow * 1.26) alertMsg = "Pose plus longue que la vitesse la plus lente : ouvrez le diaphragme, ou posez " + fmtT(tExact) + " en pose B. Au-delà d'1 s, tenez compte de l'effet Schwarzschild (onglet Sténopé).";
+    } else {
+      $("resultLabel").textContent = "Ouverture à régler";
+      const nExact = Math.sqrt(k * state.T);
+      const n = nearestAperture(nExact, ns);
+      $("pN").className = "free"; $("pT").className = "";
+      $("pN").textContent = valid ? fmtN(n) : "f/—";
+      $("pT").textContent = fmtT(state.T);
+      $("exact").textContent = valid ? "Valeur exacte : f/" + fr(Math.round(nExact * 10) / 10, 1) + " · réglage " + fmtStops(2 * Math.log2(nExact / n)) : "";
+      if (valid && nExact > state.nMax * 1.12) alertMsg = "Trop de lumière à " + fmtT(state.T) + " : choisissez une vitesse plus rapide.";
+      else if (valid && nExact < state.nMin / 1.12) alertMsg = "Pas assez de lumière à " + fmtT(state.T) + " : choisissez une vitesse plus lente.";
+    }
+    $("alert").hidden = !alertMsg;
+    $("alert").textContent = alertMsg;
+
+    $("fEv").textContent = fmtEv(evMeasured);
+    $("fEvFilm").textContent = fmtEv(evFilm);
+    $("fIso").textContent = iso > 0 ? fr(iso, 0) : "—";
+    $("fSource").textContent = meter.held ? "mémorisée" : meter.on && meter.source !== "manual" ? (state.metering === "spot" ? "spot, en direct" : "moyenne, en direct") : "saisie";
+
+    // Tableau des couples
+    const rows = [];
+    FULL_N.filter((n) => n >= state.nMin / 1.06 && n <= state.nMax * 1.06).forEach((n) => {
+      const tExact = n * n / k;
+      const t = nearestSpeed(tExact);
+      const out = tExact < state.tFast / 1.26 || tExact > state.tSlow * 1.26;
+      rows.push({ n, tExact, t, out });
+    });
+    const tbody = $("tbody");
+    tbody.innerHTML = "";
+    rows.forEach((r) => {
+      const tr = document.createElement("tr");
+      if (r.out) tr.className = "out";
+      if (state.prio === "A" && Math.abs(r.n - state.N) < 1e-9) tr.classList.add("current");
+      const cells = [fmtN(r.n), valid ? fmtT(r.tExact) : "—", valid ? (r.out ? "hors limites" : fmtT(r.t)) : "—", valid && !r.out ? fmtStops(Math.log2(r.t / r.tExact)) : ""];
+      cells.forEach((c, i) => { const td = document.createElement("td"); if (i) td.className = "num"; td.textContent = c; tr.appendChild(td); });
+      tr.addEventListener("click", () => { state.prio = "A"; state.N = r.n; update(); });
+      tbody.appendChild(tr);
+    });
+
+    $("phoneNField").hidden = !!native;
+    save();
+  }
+
+  // ---- Mesure ----
+  const native = window.PoseAndroid && typeof window.PoseAndroid.startMeter === "function" ? window.PoseAndroid : null;
+  const meter = { on: false, held: false, smooth: NaN, source: "manual", lastAt: 0 };
+
+  function setStatus(text, kind) {
+    $("status").textContent = text;
+    $("dot").className = "dot" + (kind ? " " + kind : "");
+  }
+  function setHeld(h) {
+    meter.held = h;
+    $("btnHold").textContent = h ? "Reprendre" : "Mémoriser";
+    if (meter.on) setStatus(h ? "Mesure mémorisée" : "Mesure en cours…", h ? "held" : "live");
+    update();
+  }
+
+  // Lecture reçue (navigateur ou appli) : IL à ISO 100, avant étalonnage.
+  function reading(ev, info) {
+    if (!meter.on || meter.held || !isFinite(ev)) return;
+    meter.smooth = isFinite(meter.smooth) && Date.now() - meter.lastAt < 2000 ? meter.smooth + 0.4 * (ev - meter.smooth) : ev;
+    meter.lastAt = Date.now();
+    meter.source = "live";
+    state.ev100 = fr(Math.round(meter.smooth * 10) / 10, 1);
+    if (document.activeElement !== $("ev100")) $("ev100").value = state.ev100;
+    if (info && info.dark) setStatus("Trop sombre : la caméra est à sa limite", "bad");
+    else if (info && info.bright) setStatus("Zone saturée : visez une partie moins claire", "bad");
+    else setStatus(info && info.converged === false ? "Mesure en cours…" : "Mesure stable", "live");
+    update();
+  }
+
+  // Appelé par l'appli Android.
+  window.poseMeter = {
+    reading: (ev, info) => reading(ev, info || {}),
+    status: (code, message) => {
+      if (code === "denied") { stopMeasure(); setStatus("Accès à la caméra refusé", "bad"); }
+      else if (code === "error" || code === "unsupported") { stopMeasure(); setStatus(message || "Caméra indisponible", "bad"); }
+      else if (code === "nospot") setStatus("Spot non pris en charge : mesure moyenne", "live");
+      else if (code === "spot" && state.metering !== "spot") { state.metering = "spot"; meter.smooth = NaN; update(); }
+    },
+  };
+
+  // --- Navigateur : getUserMedia + réglages d'exposition de la piste vidéo ---
+  const B = { stream: null, track: null, timer: null, manual: false, t: 0, iso: 0, caps: null, canvas: null, ctx: null, spot: { x: 0.5, y: 0.5 } };
+  const LIN = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+
+  async function startBrowser() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("Pas de caméra accessible dans ce navigateur", "bad"); return false;
+    }
+    try {
+      B.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } } });
+    } catch (e) {
+      setStatus(e && e.name === "NotAllowedError" ? "Accès à la caméra refusé" : "Caméra indisponible", "bad"); return false;
+    }
+    const video = $("video");
+    video.srcObject = B.stream;
+    try { await video.play(); } catch (e) { /* lecture automatique bloquée : l'image reste figée */ }
+    $("placeholder").hidden = true;
+    B.track = B.stream.getVideoTracks()[0];
+    B.caps = B.track.getCapabilities ? B.track.getCapabilities() : {};
+    const c = B.caps;
+    B.manual = !!(c.exposureMode && c.exposureMode.includes("manual") && c.exposureTime && c.iso);
+    if (B.manual) {
+      B.iso = Math.min(c.iso.max, Math.max(c.iso.min, 100));
+      B.t = Math.min(c.exposureTime.max, Math.max(c.exposureTime.min, 100)); // unité : 100 µs
+      try { await B.track.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: B.t, iso: B.iso }] }); }
+      catch (e) { B.manual = false; }
+    }
+    B.canvas = document.createElement("canvas");
+    B.canvas.width = 64; B.canvas.height = 48;
+    B.ctx = B.canvas.getContext("2d", { willReadFrequently: true });
+    B.timer = setInterval(sampleBrowser, 300);
+    return true;
+  }
+
+  function stopBrowser() {
+    clearInterval(B.timer); B.timer = null;
+    if (B.stream) B.stream.getTracks().forEach((t) => t.stop());
+    B.stream = B.track = null;
+    $("video").srcObject = null;
+    $("placeholder").hidden = false;
+  }
+
+  // Luminance linéaire moyenne de la zone visée (0..1), et part de pixels saturés.
+  function frameLuminance() {
+    const video = $("video");
+    if (!video.videoWidth) return null;
+    const W = 64, H = 48, ctx = B.ctx;
+    // Reproduit le recadrage "object-fit: cover" de l'aperçu.
+    const box = $("viewer").getBoundingClientRect();
+    const vr = video.videoWidth / video.videoHeight, br = box.width / box.height;
+    let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+    if (vr > br) { sw = sh * br; sx = (video.videoWidth - sw) / 2; } else { sh = sw / br; sy = (video.videoHeight - sh) / 2; }
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let sum = 0, wsum = 0, clip = 0;
+    const spot = state.metering === "spot";
+    const cx = B.spot.x * W, cy = B.spot.y * H, r = 0.09 * Math.max(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let w;
+      if (spot) { const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy > r * r) continue; w = 1; }
+      else { const dx = (x + 0.5) / W - 0.5, dy = (y + 0.5) / H - 0.5; w = 1 + 2 * Math.exp(-(dx * dx + dy * dy) / 0.04); } // pondérée centrale
+      const i = (y * W + x) * 4;
+      const Y = 0.2126 * LIN[d[i]] + 0.7152 * LIN[d[i + 1]] + 0.0722 * LIN[d[i + 2]];
+      if (d[i] > 250 || d[i + 1] > 250 || d[i + 2] > 250) clip += w;
+      sum += Y * w; wsum += w;
+    }
+    return wsum ? { Y: sum / wsum, clip: clip / wsum } : null;
+  }
+
+  async function sampleBrowser() {
+    if (!B.track) return;
+    const lum = frameLuminance();
+    if (!lum) return;
+    const s = B.track.getSettings ? B.track.getSettings() : {};
+    const t = (B.manual ? (s.exposureTime || B.t) : s.exposureTime) * 1e-4;
+    const iso = B.manual ? (s.iso || B.iso) : s.iso;
+    if (!(t > 0) || !(iso > 0)) {
+      setStatus("Ce navigateur ne donne pas l'exposition de la caméra : mesure impossible. Utilisez l'appli Android ou saisissez l'IL.", "bad");
+      return;
+    }
+    const Y = Math.max(lum.Y, 1e-4);
+    if (B.manual && (Y < 0.03 || Y > 0.6 || lum.clip > 0.2)) {
+      // Ramène l'image vers le gris moyen avant de mesurer.
+      const c = B.caps.exposureTime;
+      const target = Math.min(c.max, Math.max(c.min, B.t * Math.min(16, Math.max(1 / 16, (lum.clip > 0.2 ? 0.05 : 0.18) / Y))));
+      if (Math.abs(Math.log2(target / B.t)) > 0.3) {
+        B.t = target;
+        try { await B.track.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: B.t, iso: B.iso }] }); } catch (e) { /* ignoré */ }
+        setStatus("Mesure en cours…", "live");
+        return;
+      }
+    }
+    const N = num(state.phoneN) > 0 ? num(state.phoneN) : 1.8;
+    const ev = Math.log2(N * N / t) - Math.log2(iso / 100) + Math.log2(Y / 0.18);
+    reading(ev, { bright: lum.clip > 0.3, dark: Y < 0.01, converged: true });
+  }
+
+  $("viewer").addEventListener("click", (e) => {
+    const r = $("viewer").getBoundingClientRect();
+    B.spot.x = Math.min(0.95, Math.max(0.05, (e.clientX - r.left) / r.width));
+    B.spot.y = Math.min(0.95, Math.max(0.05, (e.clientY - r.top) / r.height));
+    $("spotMark").style.left = B.spot.x * 100 + "%";
+    $("spotMark").style.top = B.spot.y * 100 + "%";
+    meter.smooth = NaN;
+    if (state.metering !== "spot") { state.metering = "spot"; update(); }
+  });
+
+  async function startMeasure() {
+    meter.on = true; meter.held = false; meter.smooth = NaN;
+    $("btnMeasure").textContent = "Arrêter";
+    $("btnHold").disabled = false;
+    $("btnHold").textContent = "Mémoriser";
+    setStatus("Démarrage de la caméra…", "live");
+    if (native) {
+      native.startMeter(state.metering);
+    } else if (!(await startBrowser())) {
+      meter.on = false;
+      $("btnMeasure").textContent = "Mesurer";
+      $("btnHold").disabled = true;
+    }
+    update();
+  }
+  function stopMeasure() {
+    if (native) { try { native.stopMeter(); } catch (e) { /* ignoré */ } } else stopBrowser();
+    meter.on = false; meter.held = false;
+    $("btnMeasure").textContent = "Mesurer";
+    $("btnHold").disabled = true;
+    $("btnHold").textContent = "Mémoriser";
+    setStatus("Caméra éteinte", "");
+    update();
+  }
+  $("btnMeasure").addEventListener("click", () => (meter.on ? stopMeasure() : startMeasure()));
+  $("btnHold").addEventListener("click", () => setHeld(!meter.held));
+  document.addEventListener("visibilitychange", () => { if (document.hidden && meter.on && !native) stopMeasure(); });
+
+  if (native) { $("viewer").hidden = true; $("nativeHint").hidden = false; }
+
+  // Envoie la mesure au calculateur sténopé (mode IL manuel).
+  $("btnPinhole").addEventListener("click", () => {
+    const ev = num(state.ev100) + (num(state.calib) || 0);
+    if (!isFinite(ev)) return;
+    try {
+      const p = JSON.parse(localStorage.getItem(PINHOLE_STORE) || "null") || {};
+      p.mode = "ev"; p.ev100 = fr(Math.round(ev * 10) / 10, 1);
+      localStorage.setItem(PINHOLE_STORE, JSON.stringify(p));
+    } catch (e) { /* stockage indisponible */ }
+    if (meter.on) stopMeasure();
+    location.href = "index.html";
+  });
+
+  buildRings();
+  update();
+})();
+</script>
+</body>
+</html>

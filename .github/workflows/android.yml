@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "index.html"
+      - "posemetre.html"
       - "fonts/**"
       - "android/**"
       - ".github/workflows/android.yml"

@@ -4,6 +4,9 @@
     <!-- Requise par la WebView même si tout est servi depuis l'APK. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Posemètre : mesure de la lumière par la caméra arrière. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:allowBackup="true"
